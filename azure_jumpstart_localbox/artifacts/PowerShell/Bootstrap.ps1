@@ -139,9 +139,9 @@ Write-Host "Installing PowerShell modules..."
 
 Install-Module -Name Microsoft.PowerShell.PSResourceGet -Force
 
-# Pin Az-modules after other modules to avoid version conflicts
+# Pin compatible Az modules to avoid Azure SDK assembly conflicts with PSResourceGet
 # See: https://github.com/microsoft/azure_arc/issues/3359
-Install-PSResource -Name Az.Accounts -Version 5.3.1 -Scope AllUsers -Quiet -AcceptLicense -TrustRepository -Reinstall
+Install-PSResource -Name Az.Accounts -Version 5.5.3 -Scope AllUsers -Quiet -AcceptLicense -TrustRepository -Reinstall
 Install-PSResource -Name Az.KeyVault -Version 6.4.1 -Scope AllUsers -Quiet -AcceptLicense -TrustRepository -Reinstall
 Install-PSResource -Name Az.Compute -Version 11.1.0 -Scope AllUsers -Quiet -AcceptLicense -TrustRepository -Reinstall
 Install-PSResource -Name Az.Resources -Version 9.0.0 -Scope AllUsers -Quiet -AcceptLicense -TrustRepository -Reinstall
@@ -149,11 +149,11 @@ Install-PSResource -Name Az.Storage -Version 9.4.0  -Scope AllUsers -Quiet -Acce
 Install-PSResource -Name Microsoft.PowerShell.SecretManagement -Version 1.1.2 -Scope AllUsers -Quiet -AcceptLicense -TrustRepository -Reinstall
 
 # Import the module to ensure the correct version is loaded
-Import-Module Az.Accounts -RequiredVersion 5.3.1 -Force
+Import-Module Az.Accounts -RequiredVersion 5.5.3 -Force -ErrorAction Stop
 Import-Module Az.KeyVault -RequiredVersion 6.4.1 -Force
 Import-Module Az.Resources -RequiredVersion 9.0.0 -Force
 
-Connect-AzAccount -Identity
+Connect-AzAccount -Identity -ErrorAction Stop
 
 $DeploymentProgressString = "Started bootstrap-script..."
 
@@ -174,9 +174,8 @@ $null = Set-AzResourceGroup -ResourceGroupName $resourceGroup -Tag $tags
 Write-Host "Installing PowerShell 7..."
 
 $ProgressPreference = 'SilentlyContinue'
-$url = "https://github.com/PowerShell/PowerShell/releases/latest"
-$latestVersion = (Invoke-WebRequest -UseBasicParsing -Uri $url).Content | Select-String -Pattern "v[0-9]+\.[0-9]+\.[0-9]+" | Select-Object -ExpandProperty Matches | Select-Object -ExpandProperty Value
-$downloadUrl = "https://github.com/PowerShell/PowerShell/releases/download/$latestVersion/PowerShell-$($latestVersion.Substring(1,5))-win-x64.msi"
+# Pin to 7.6 LTS because PowerShell 7.7 and later do not provide MSI installers.
+$downloadUrl = "https://github.com/PowerShell/PowerShell/releases/download/v7.6.10/PowerShell-7.6.10-win-x64.msi"
 Invoke-WebRequest -UseBasicParsing -Uri $downloadUrl -OutFile .\PowerShell7.msi
 Start-Process msiexec.exe -Wait -ArgumentList '/I PowerShell7.msi /quiet ADD_EXPLORER_CONTEXT_MENU_OPENPOWERSHELL=1 ADD_FILE_CONTEXT_MENU_RUNPOWERSHELL=1 ENABLE_PSREMOTING=1 REGISTER_MANIFEST=1 USE_MU=1 ENABLE_MU=1 ADD_PATH=1'
 Remove-Item .\PowerShell7.msi
